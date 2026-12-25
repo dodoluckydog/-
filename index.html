@@ -132,7 +132,6 @@ function parseCsvBuffer(buf, label) {
   refresh();
   $('source').textContent = '已加载 ' + label + ' · ' + data.length + ' 行原始记录';
 }
-
 async function loadCsvFromUrl(url) {
   try {
     let res = await fetch(url, { cache: 'no-store' });
@@ -147,7 +146,6 @@ async function loadCsvFromUrl(url) {
     $('source').textContent = '自动加载 ' + url + ' 失败，当前为样例数据';
   }
 }
-
 function report(){return $('weekSummary').innerText+'\\n\\n'+$('monthSummary').innerText}
 $('file').onchange=e=>{if(e.target.files[0])parseFile(e.target.files[0]);e.target.value=''};
 $('reset').onclick=()=>loadCsvFromUrl('./date/2026-W52.csv');
