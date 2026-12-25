@@ -153,7 +153,5 @@ $('reset').onclick=()=>loadCsvFromUrl('./date/2026-W52.csv');
 $('copy').onclick=()=>navigator.clipboard.writeText(report()).then(()=>alert('周报总结已复制')).catch(()=>alert('复制失败，请手动复制'));
 $('download').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\\ufeff'+report()],{type:'text/plain;charset=utf-8'}));a.href=u;a.download='客诉周报总结.txt';a.click();URL.revokeObjectURL(u)};
 window.onresize=()=>Object.values(charts).forEach(c=>c.resize());
-fillAsins();
-refresh();
 loadCsvFromUrl('./date/2026-W52.csv');
 </script></body></html>
