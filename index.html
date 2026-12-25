@@ -115,11 +115,47 @@ let dates=new Map();u.forEach(r=>{let d=v(r['评论日期']).slice(0,10);if(!d)r
 function refresh(){render('week');render('month');let hasAB=data.some(r=>['A','B'].includes(v(r['筛选列']).toUpperCase()));$('source').textContent=hasAB?'已识别筛选列：本周=B；本月=A+B · 仅按ASIN汇总':'当前文件无A/B标记，暂以全部导入记录统计本周及本月；仅按ASIN汇总'}
 function fillAsins(){let vals=[...new Set(data.map(r=>v(r.ASIN)).filter(Boolean))].sort(),old=$('asin').value;$('asin').innerHTML='<option value="">全部 ASIN</option>'+vals.map(x=>`<option>${x}</option>`).join('');if(vals.includes(old))$('asin').value=old}
 function parseFile(file){let fr=new FileReader();fr.onload=e=>{try{let bytes=new Uint8Array(e.target.result),str;try{str=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch(_){str=new TextDecoder('gbk').decode(bytes)}let parsed=Papa.parse(str,{header:true,skipEmptyLines:true}).data;if(!parsed.length)throw Error('文件没有有效数据');let req=['ASIN','链接','星级','评论日期','评论分类'];let miss=req.filter(x=>!(x in parsed[0]));if(miss.length)throw Error('缺少字段：'+miss.join('、'));data=parsed;fillAsins();refresh();$('source').textContent='已导入 '+file.name+' · '+data.length+' 行原始记录'}catch(err){alert('导入失败：'+err.message)}};fr.readAsArrayBuffer(file)}
+function parseCsvBuffer(buf, label) {
+  let bytes = new Uint8Array(buf), str;
+  try {
+    str = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch (_) {
+    str = new TextDecoder('gbk').decode(bytes);
+  }
+  let parsed = Papa.parse(str, { header: true, skipEmptyLines: true }).data;
+  if (!parsed.length) throw Error('文件没有有效数据');
+  let req = ['ASIN', '链接', '星级', '评论日期', '评论分类'];
+  let miss = req.filter(x => !(x in parsed[0]));
+  if (miss.length) throw Error('缺少字段：' + miss.join('、'));
+  data = parsed;
+  fillAsins();
+  refresh();
+  $('source').textContent = '已加载 ' + label + ' · ' + data.length + ' 行原始记录';
+}
+
+async function loadCsvFromUrl(url) {
+  try {
+    let res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    let buf = await res.arrayBuffer();
+    parseCsvBuffer(buf, url);
+  } catch (err) {
+    console.warn('自动加载 CSV 失败，回退样例数据：', err);
+    data = SAMPLE;
+    fillAsins();
+    refresh();
+    $('source').textContent = '自动加载 ' + url + ' 失败，当前为样例数据';
+  }
+}
+
 function report(){return $('weekSummary').innerText+'\\n\\n'+$('monthSummary').innerText}
 $('file').onchange=e=>{if(e.target.files[0])parseFile(e.target.files[0]);e.target.value=''};
-$('reset').onclick=()=>{data=SAMPLE;fillAsins();refresh()};
+$('reset').onclick=()=>loadCsvFromUrl('./date/2026-W52.csv');
 ['asin','kind','star','from','to','salesW','prevW','salesM','prevM','reviewM','period'].forEach(x=>$(x).addEventListener('input',refresh));
 $('copy').onclick=()=>navigator.clipboard.writeText(report()).then(()=>alert('周报总结已复制')).catch(()=>alert('复制失败，请手动复制'));
 $('download').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\\ufeff'+report()],{type:'text/plain;charset=utf-8'}));a.href=u;a.download='客诉周报总结.txt';a.click();URL.revokeObjectURL(u)};
-window.onresize=()=>Object.values(charts).forEach(c=>c.resize());fillAsins();refresh();
+window.onresize=()=>Object.values(charts).forEach(c=>c.resize());
+fillAsins();
+refresh();
+loadCsvFromUrl('./date/2026-W52.csv');
 </script></body></html>
